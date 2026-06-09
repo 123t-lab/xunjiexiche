@@ -1,0 +1,1082 @@
+<!--
+  版权所有 (c) 2024 邢台蔚络科技有限公司
+  保留所有权利
+  
+  本软件及相关文档文件（以下简称"软件"）的版权归邢台蔚络科技有限公司所有。
+  未经事先书面许可，任何人不得将本软件用于商业用途。
+  
+  本软件按"原样"提供，不提供任何形式的明示或暗示担保。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>计次管理系统</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <script>
+        // 检查登录状态
+        (function() {
+            const isLoggedIn = sessionStorage.getItem('isLoggedIn');
+            if (isLoggedIn !== 'true') {
+                window.location.href = 'login.html';
+            }
+        })();
+    </script>
+    <header>
+        <div class="itt">
+            <h1>计次管理系统</h1>
+            <p class="subtitle">轻松管理会员信息，自动记录消费明细，支持备份导出，方便会员维护</p>
+            <div class="user-info">
+                <span id="currentUser">迅洁洗车</span>
+                <button class="btn-logout" onclick="logout()">退出登录</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('sales')">单次收支</button>
+                <button class="tab-btn" onclick="switchTab('members')">会员列表</button>
+                <button class="tab-btn" onclick="switchTab('register')">会员登记</button>
+                <button class="tab-btn" onclick="switchTab('statistics')">销售统计</button>
+            </div>
+
+            <div id="registerTab" class="tab-content">
+                <div class="register-section">
+                    <h3>登记新会员</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">会员姓名</label>
+                            <input type="text" id="name" placeholder="请输入会员姓名">
+                        </div>
+                        <div class="form-group">
+                            <label for="phone">联系电话</label>
+                            <input type="tel" id="phone" placeholder="请输入联系电话">
+                        </div>
+                        <div class="form-group">
+                            <label for="birthday">生日</label>
+                            <input type="date" id="birthday">
+                        </div>
+                        <div class="form-group">
+                            <label for="memberAmount">充值金额（元）</label>
+                            <input type="number" id="memberAmount" placeholder="请输入充值金额" min="0" step="0.01" value="200">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="memberCount">充值次数</label>
+                            <input type="number" id="memberCount" placeholder="自动计算或手动输入" min="0" step="1" value="10">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group payment-method-group">
+                        <label>支付方式</label>
+                        <div class="payment-methods">
+                            <label class="payment-method-item">
+                                <input type="radio" name="memberPaymentMethod" value="wechat" checked onchange="onMemberRegisterPaymentMethodChange()">
+                                <span class="payment-icon wechat"></span>
+                                <span>微信</span>
+                            </label>
+                            <label class="payment-method-item">
+                                <input type="radio" name="memberPaymentMethod" value="alipay" onchange="onMemberRegisterPaymentMethodChange()">
+                                <span class="payment-icon alipay"></span>
+                                <span>支付宝</span>
+                            </label>
+                            <label class="payment-method-item">
+                                <input type="radio" name="memberPaymentMethod" value="cash" onchange="onMemberRegisterPaymentMethodChange()">
+                                <span class="payment-icon cash"></span>
+                                <span>现金</span>
+                            </label>
+                            <label class="payment-method-item">
+                                <input type="radio" name="memberPaymentMethod" value="combination" onchange="onMemberRegisterPaymentMethodChange()">
+                                <span class="payment-icon combination"></span>
+                                <span>组合支付</span>
+                            </label>
+                        </div>
+                    </div>
+                    </div>
+                    <div class="form-row" id="memberRegisterCombinationPaymentRow" style="display: none;">
+                        <div class="form-group">
+                            <label>选择组合支付方式</label>
+                            <div class="combination-payment-methods">
+                                <label class="combination-payment-item">
+                                    <input type="checkbox" name="memberRegisterCombinationPayment" value="wechat" onchange="onMemberRegisterCombinationPaymentChange()">
+                                    <span class="payment-icon wechat"></span>
+                                    <span>微信</span>
+                                </label>
+                                <label class="combination-payment-item">
+                                    <input type="checkbox" name="memberRegisterCombinationPayment" value="alipay" onchange="onMemberRegisterCombinationPaymentChange()">
+                                    <span class="payment-icon alipay"></span>
+                                    <span>支付宝</span>
+                                </label>
+                                <label class="combination-payment-item">
+                                    <input type="checkbox" name="memberRegisterCombinationPayment" value="cash" onchange="onMemberRegisterCombinationPaymentChange()">
+                                    <span class="payment-icon cash"></span>
+                                    <span>现金</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-row" id="memberRegisterPaymentAmountsRow" style="display: none;">
+                        <div class="form-group">
+                            <label for="memberRegisterWechatAmount">微信支付金额</label>
+                            <input type="number" id="memberRegisterWechatAmount" placeholder="0.00" min="0" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="memberRegisterAlipayAmount">支付宝支付金额</label>
+                            <input type="number" id="memberRegisterAlipayAmount" placeholder="0.00" min="0" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label for="memberRegisterCashAmount">现金支付金额</label>
+                            <input type="number" id="memberRegisterCashAmount" placeholder="0.00" min="0" step="0.01">
+                        </div>
+                    </div>
+                    <div class="register-actions">
+                        <button class="btn btn-primary" onclick="addMember()">登 记</button>
+                        <p class="info-text">注：每次使用扣除1次，充值100元获得10次</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="membersTab" class="tab-content">
+                <div class="list-title">
+                    <h3>会员列表 <span class="member-count" id="memberCount">(0人)</span></h3>
+                    <div class="button-group">
+                        <button class="btn btn-import" onclick="importMembers()">导入会员列表</button>
+                        <button class="btn btn-export" onclick="exportMembers()">导出会员列表</button>
+                    </div>
+                </div>
+                <div class="list-header">
+                    <div class="search-box">
+                        <input type="text" id="searchInput" placeholder="搜索姓名或电话..." oninput="searchMembers()">
+                    </div>
+                </div>
+                <table class="member-list">
+                    <thead>
+                        <tr>
+                            <th>姓名</th>
+                            <th>电话</th>
+                            <th>生日</th>
+                            <th>剩余次数</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="memberTable">
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="salesTab" class="tab-content active">
+                <div class="sales-section">
+                    <h3>单次收支</h3>
+                    <div class="category-tabs">
+                        <button class="category-tab active" onclick="switchSalesSubtab('sales', event)">单次收入</button>
+                        <button class="category-tab" onclick="switchSalesSubtab('refund', event)">单次支出</button>
+                    </div>
+                    
+                    <!-- 单次收入子标签页 -->
+                    <div id="salesSubtab" class="sales-subtab active">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="salesProductPrice">收入金额（元）</label>
+                                <input type="number" id="salesProductPrice" placeholder="请输入收入金额" min="0" step="0.01">
+                            </div>
+                        </div>
+                        <div class="register-actions">
+                            <button class="btn btn-primary" onclick="openPaymentModal()">确认收入</button>
+                            <p class="info-text">注：记录非会员收入，直接计入销售统计</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 单次支出子标签页 -->
+                    <div id="refundSubtab" class="sales-subtab">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="refundProductPrice">支出金额（元）</label>
+                                <input type="number" id="refundProductPrice" placeholder="请输入支出金额" min="0" step="0.01">
+                            </div>
+                        </div>
+                        <div class="register-actions">
+                            <button class="btn btn-danger" onclick="processProductRefund()">确认支出</button>
+                            <p class="info-text">注：记录支出，直接从销售统计中扣除</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 支付方式选择弹窗 -->
+            <div id="paymentModal" class="modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3>选择支付方式</h3>
+                        <span class="close" onclick="closePaymentModal()">&times;</span>
+                    </div>
+                    <div class="modal-body">
+                        <div class="form-group" style="margin-bottom: 20px;">
+                            <label for="modalProductPrice">商品价格</label>
+                            <input type="number" id="modalProductPrice" placeholder="请输入商品价格" min="0" step="0.01" style="width: 100%; padding: 10px; border: 1px solid #dee2e6; border-radius: 6px;" oninput="syncProductPrice()">
+                        </div>
+                        <div class="payment-methods">
+                            <label class="payment-method-item">
+                                <input type="radio" name="modalPaymentMethod" value="wechat" checked onchange="onModalPaymentMethodChange()">
+                                <span class="payment-icon wechat"></span>
+                                <span>微信</span>
+                            </label>
+                            <label class="payment-method-item">
+                                <input type="radio" name="modalPaymentMethod" value="alipay" onchange="onModalPaymentMethodChange()">
+                                <span class="payment-icon alipay"></span>
+                                <span>支付宝</span>
+                            </label>
+                            <label class="payment-method-item">
+                                <input type="radio" name="modalPaymentMethod" value="cash" onchange="onModalPaymentMethodChange()">
+                                <span class="payment-icon cash"></span>
+                                <span>现金</span>
+                            </label>
+                            <label class="payment-method-item">
+                                <input type="radio" name="modalPaymentMethod" value="combination" onchange="onModalPaymentMethodChange()">
+                                <span class="payment-icon combination"></span>
+                                <span>组合支付</span>
+                            </label>
+                        </div>
+                        
+                        <div id="modalCombinationPayment" style="display: none; margin-top: 20px;">
+                            <h4>选择组合支付方式</h4>
+                            <div class="combination-payment-methods">
+                                <label class="combination-payment-item">
+                                    <input type="checkbox" name="modalCombinationPayment" value="wechat" onchange="onModalCombinationPaymentChange()">
+                                    <span class="payment-icon wechat"></span>
+                                    <span>微信</span>
+                                </label>
+                                <label class="combination-payment-item">
+                                    <input type="checkbox" name="modalCombinationPayment" value="alipay" onchange="onModalCombinationPaymentChange()">
+                                    <span class="payment-icon alipay"></span>
+                                    <span>支付宝</span>
+                                </label>
+                                <label class="combination-payment-item">
+                                    <input type="checkbox" name="modalCombinationPayment" value="cash" onchange="onModalCombinationPaymentChange()">
+                                    <span class="payment-icon cash"></span>
+                                    <span>现金</span>
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div id="modalPaymentAmounts" style="display: none; margin-top: 20px;">
+                            <h4>输入支付金额</h4>
+                            <div class="payment-amounts">
+                                <div class="payment-amount-item">
+                                    <label for="modalWechatAmount">微信支付金额</label>
+                                    <input type="number" id="modalWechatAmount" placeholder="0.00" min="0" step="0.01">
+                                </div>
+                                <div class="payment-amount-item">
+                                    <label for="modalAlipayAmount">支付宝支付金额</label>
+                                    <input type="number" id="modalAlipayAmount" placeholder="0.00" min="0" step="0.01">
+                                </div>
+                                <div class="payment-amount-item">
+                                    <label for="modalCashAmount">现金支付金额</label>
+                                    <input type="number" id="modalCashAmount" placeholder="0.00" min="0" step="0.01">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-cancel" onclick="closePaymentModal()">取消</button>
+                        <button class="btn btn-primary" onclick="confirmPayment()">确认支付</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="statisticsTab" class="tab-content">
+                <div class="list-title">
+                    <h3>销售统计</h3>
+                </div>
+                <div class="category-tabs">
+                    <button class="category-tab active" onclick="switchStatisticsTab('daily', event)">当日销售</button>
+                    <button class="category-tab" onclick="switchStatisticsTab('members', event)">会员使用</button>
+                    <button class="category-tab" onclick="switchStatisticsTab('monthly', event)">月度统计</button>
+                    <button class="category-tab" onclick="switchStatisticsTab('yearly', event)">年度销售</button>
+                </div>
+
+
+                <div id="membersStatistics" class="statistics-subtab">
+                    <div class="monthly-selector">
+                        <label for="memberMonthSelect">选择月份：</label>
+                        <select id="memberMonthSelect" onchange="onMemberMonthSelectChange()">
+                            <option value="">-- 请选择月份 --</option>
+                        </select>
+                    </div>
+                    <div class="statistics-summary">
+                        <div class="stat-card">
+                            <div class="stat-label">活跃/总会员数</div>
+                            <div class="stat-value" id="activeMemberCount">0 人</div>
+                        </div>
+                    </div>
+                    <table class="member-list">
+                        <thead>
+                            <tr>
+                                <th>会员姓名</th>
+                                <th>联系电话</th>
+                                <th>消费次数</th>
+                                <th>消费总额</th>
+                                <th>剩余次数</th>
+                            </tr>
+                        </thead>
+                        <tbody id="memberStatisticsTable">
+                        </tbody>
+                    </table>
+                    <div class="pagination" id="memberUsagePagination"></div>
+                </div>
+                <div id="dailyStatistics" class="statistics-subtab active">
+                    <div class="statistics-summary">
+                        <div class="stat-card">
+                            <div class="stat-label">当日充值总额</div>
+                            <div class="stat-value" id="dailyTotalSales">0.00 元</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">微信支付</div>
+                            <div class="stat-value" id="dailyWechatAmount">0.00 元</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">支付宝支付</div>
+                            <div class="stat-value" id="dailyAlipayAmount">0.00 元</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">现金支付</div>
+                            <div class="stat-value" id="dailyCashAmount">0.00 元</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-label">使用次数</div>
+                            <div class="stat-value" id="dailySalesCount">0 次</div>
+                        </div>
+                    </div>
+
+                    <div class="section-header">
+                        <h4>当日销售明细</h4>
+                        <button class="btn btn-success" onclick="exportDailySalesToWord()">导出Word</button>
+                    </div>
+                    <table class="member-list">
+                        <thead>
+                            <tr>
+                                <th>时间</th>
+                                <th>摘要</th>
+                                <th>金额</th>
+                                <th>类型</th>
+                                <th>支付方式</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dailySalesTable">
+                        </tbody>
+                    </table>
+                    <div class="pagination" id="dailyPagination"></div>
+
+                    <div id="noDailyData" style="display: none; text-align: center; padding: 40px; color: #888;">
+                        <p>今日暂无销售记录</p>
+                    </div>
+                </div>
+
+                <div id="monthlyStatistics" class="statistics-subtab">
+                    <div class="monthly-selector">
+                        <label for="monthSelect">选择月份：</label>
+                        <select id="monthSelect" onchange="onMonthSelectChange()">
+                            <option value="">-- 请选择月份 --</option>
+                        </select>
+                        <button class="btn btn-primary" onclick="exportMonthlyStatistics()">导出本月统计</button>
+                    </div>
+
+                    <div id="monthlyStatsContent">
+                        <div class="statistics-summary">
+                            <div class="stat-card">
+                                <div class="stat-label">当月充值总额</div>
+                                <div class="stat-value" id="monthlyTotalSales">0.00 元</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">当月活跃会员</div>
+                                <div class="stat-value" id="monthlyActiveMembers">0 人</div>
+                            </div>
+                        </div>
+
+                        <div class="monthly-detail-tabs">
+                            <button class="monthly-tab active"
+                                onclick="switchMonthlyDetailTab('product')">盈利明细</button>
+                            <button class="monthly-tab" onclick="switchMonthlyDetailTab('member')">会员使用明细</button>
+                        </div>
+
+                        <div id="monthlyProductDetail" class="monthly-detail-content active">
+                            <table class="member-list">
+                                <thead>
+                                    <tr>
+                                        <th>时间</th>
+                                        <th>摘要</th>
+                                        <th>金额</th>
+                                        <th>类型</th>
+                                        <th>支付方式</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="monthlyProductTable">
+                                </tbody>
+                            </table>
+                            <div class="pagination" id="monthlyProductPagination"></div>
+                        </div>
+
+                        <div id="monthlyMemberDetail" class="monthly-detail-content">
+                            <table class="member-list">
+                                <thead>
+                                    <tr>
+                                        <th>会员姓名</th>
+                                        <th>联系电话</th>
+                                        <th>使用次数</th>
+                                        <th>消费总额</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="monthlyMemberTable">
+                                </tbody>
+                            </table>
+                            <div class="pagination" id="monthlyMemberPagination"></div>
+                        </div>
+                    </div>
+
+                    <div id="noMonthlyData" style="display: none; text-align: center; padding: 40px; color: #888;">
+                        <p>暂无该月份的统计数据</p>
+                    </div>
+                </div>
+                <div id="yearlyStatistics" class="statistics-subtab">
+                    <div class="yearly-selector" style="margin-bottom: 20px;">
+                        <label for="yearSelect">选择年份：</label>
+                        <select id="yearSelect" onchange="onYearSelectChange()">
+                            <option value="">-- 请选择年份 --</option>
+                        </select>
+                    </div>
+                    <div id="noYearlyData" style="display: none; text-align: center; padding: 50px; color: #888;">
+                        暂无年度统计数据
+                    </div>
+                    <div id="yearlyStatsContent" style="display: none;">
+                        <div class="statistics-summary">
+                            <div class="stat-card">
+                                <div class="stat-label">年度充值总额</div>
+                                <div class="stat-value" id="yearlyTotalSales">0.00 元</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">最低月充值额</div>
+                                <div class="stat-value" id="yearlyMinSales">0.00 元</div>
+                            </div>
+                            <div class="stat-card">
+                                <div class="stat-label">最高月充值额</div>
+                                <div class="stat-value" id="yearlyMaxSales">0.00 元</div>
+                            </div>
+                        </div>
+                        <div class="chart-container" style="position: relative; height: 400px; margin: 30px 0;">
+                            <canvas id="yearlySalesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="importModal" class="modal">
+        <div class="modal-content">
+            <h2>导入会员列表</h2>
+            <div class="form-group">
+                <input type="file" id="excelFile" accept=".xlsx,.xls">
+            </div>
+            <div class="info-text">
+                <strong>Excel格式要求：</strong><br>
+                支持的列名：姓名、电话、生日、次数<br>
+                <strong>格式说明：</strong><br>
+                - 姓名：必填，会员姓名<br>
+                - 电话：必填，联系电话<br>
+                - 生日：选填，格式：1990-01-01 或 19900101<br>
+                - 次数：选填，初始次数，默认为0<br>
+                <strong>示例数据：</strong><br>
+                张三 | 13800138000 | 1990-01-01 | 10<br>
+                李四 | 13900139000 | 19951231 | 20
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="confirmImport()">开始导入</button>
+                <button class="btn btn-danger" onclick="closeImportModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <h2>修改会员信息</h2>
+            <div class="form-group">
+                <label for="editName">会员姓名</label>
+                <input type="text" id="editName">
+            </div>
+            <div class="form-group">
+                <label for="editPhone">联系电话</label>
+                <input type="tel" id="editPhone">
+            </div>
+            <div class="form-group">
+                <label for="editBirthday">生日</label>
+                <input type="date" id="editBirthday">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="confirmEdit()">确认修改</button>
+                <button class="btn btn-danger" onclick="closeModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="historyModal" class="modal">
+        <div class="modal-content modal-large">
+            <h2>消费历史记录</h2>
+            <div id="historyList"></div>
+            <div class="modal-buttons">
+                <button class="btn btn-danger" onclick="closeHistoryModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="editGiftModal" class="modal">
+        <div class="modal-content">
+            <h2>修改赠品信息</h2>
+            <input type="hidden" id="editGiftMemberId" value="">
+            <input type="hidden" id="editGiftHistoryIndex" value="">
+            <input type="hidden" id="editGiftSelectedProductId" value="">
+            <div class="form-group">
+                <label for="editGiftSearch">搜索商品（可选）</label>
+                <input type="text" id="editGiftSearch" placeholder="输入商品编号或名称进行搜索..." oninput="searchProductForEditGift()">
+                <div id="editGiftSearchResults" class="search-results"></div>
+            </div>
+            <div class="form-group">
+                <label for="editGiftCode">商品编号</label>
+                <input type="text" id="editGiftCode" placeholder="请输入商品编号">
+            </div>
+            <div class="form-group">
+                <label for="editGiftName">商品名称</label>
+                <input type="text" id="editGiftName" placeholder="请输入商品名称">
+            </div>
+            <div class="form-group">
+                <label for="editGiftCategory">商品分类</label>
+                <select id="editGiftCategory">
+                    <option value="">-- 请选择分类 --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="editGiftSize">尺码号</label>
+                <input type="text" id="editGiftSize" placeholder="请输入尺码号">
+            </div>
+            <div class="form-group">
+                <label for="editGiftPrice">商品价格</label>
+                <input type="number" id="editGiftPrice" placeholder="请输入商品价格" min="0" step="0.01">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="confirmEditGift()">确认修改</button>
+                <button class="btn btn-danger" onclick="closeEditGiftModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <h2>填写商品信息</h2>
+            <div class="form-group">
+                <label for="productSearch">搜索商品（可选）</label>
+                <input type="text" id="productSearch" placeholder="输入商品编号或名称进行搜索..." oninput="searchProductInModal()">
+                <div id="productSearchResults" class="search-results"></div>
+                <input type="hidden" id="selectedProductId" value="">
+            </div>
+            <div class="form-group">
+                <label for="productCode">商品编号</label>
+                <input type="text" id="productCode" placeholder="请输入商品编号">
+            </div>
+            <div class="form-group">
+                <label for="productName">商品名称</label>
+                <input type="text" id="productName" placeholder="请输入商品名称">
+            </div>
+            <div class="form-group">
+                <label for="productCategory">商品分类</label>
+                <select id="productCategory">
+                    <option value="">-- 请选择分类 --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="productSize">尺码号</label>
+                <input type="text" id="productSize" placeholder="请输入尺码号">
+            </div>
+            <div class="form-group">
+                <label for="productPrice">商品价格</label>
+                <input type="number" id="productPrice" placeholder="请输入商品价格" min="0" step="0.01">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="showMemberPaymentModal()">确认使用</button>
+                <button class="btn btn-danger" onclick="closeProductModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 会员支付弹窗 -->
+    <div id="memberPaymentModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>选择支付方式</h3>
+                <span class="close" onclick="closeMemberPaymentModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="payment-methods">
+                    <label class="payment-method-item">
+                        <input type="radio" name="memberPaymentMethod" value="wechat" checked onchange="onMemberPaymentMethodChange()">
+                        <span class="payment-icon wechat"></span>
+                        <span>微信</span>
+                    </label>
+                    <label class="payment-method-item">
+                        <input type="radio" name="memberPaymentMethod" value="alipay" onchange="onMemberPaymentMethodChange()">
+                        <span class="payment-icon alipay"></span>
+                        <span>支付宝</span>
+                    </label>
+                    <label class="payment-method-item">
+                        <input type="radio" name="memberPaymentMethod" value="cash" onchange="onMemberPaymentMethodChange()">
+                        <span class="payment-icon cash"></span>
+                        <span>现金</span>
+                    </label>
+                    <label class="payment-method-item">
+                        <input type="radio" name="memberPaymentMethod" value="balance" onchange="onMemberPaymentMethodChange()">
+                        <span class="payment-icon balance"></span>
+                        <span>余额</span>
+                    </label>
+                    <label class="payment-method-item">
+                        <input type="radio" name="memberPaymentMethod" value="combination" onchange="onMemberPaymentMethodChange()">
+                        <span class="payment-icon combination"></span>
+                        <span>组合支付</span>
+                    </label>
+                </div>
+                
+                <div id="memberBalanceAmountRow" style="display: none; margin-top: 20px;">
+                    <label for="memberBalanceAmount">使用余额金额</label>
+                    <input type="number" id="memberBalanceAmount" placeholder="请输入使用余额金额" min="0" step="0.01" class="form-input">
+                    <small style="color: #888;">当前可用余额：<span id="currentMemberBalance">0</span> 元</small>
+                </div>
+                
+                <div id="memberCombinationPaymentRow" style="display: none; margin-top: 20px;">
+                    <h4>选择组合支付方式</h4>
+                    <div class="combination-payment-methods">
+                        <label class="combination-payment-item">
+                            <input type="checkbox" name="memberCombinationPayment" value="wechat" onchange="onMemberCombinationPaymentChange()">
+                            <span class="payment-icon wechat"></span>
+                            <span>微信</span>
+                        </label>
+                        <label class="combination-payment-item">
+                            <input type="checkbox" name="memberCombinationPayment" value="alipay" onchange="onMemberCombinationPaymentChange()">
+                            <span class="payment-icon alipay"></span>
+                            <span>支付宝</span>
+                        </label>
+                        <label class="combination-payment-item">
+                            <input type="checkbox" name="memberCombinationPayment" value="cash" onchange="onMemberCombinationPaymentChange()">
+                            <span class="payment-icon cash"></span>
+                            <span>现金</span>
+                        </label>
+                        <label class="combination-payment-item">
+                            <input type="checkbox" name="memberCombinationPayment" value="balance" onchange="onMemberCombinationPaymentChange()">
+                            <span class="payment-icon balance"></span>
+                            <span>余额</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div id="memberPaymentAmountsRow" style="display: none; margin-top: 20px;">
+                    <h4>输入支付金额</h4>
+                    <div class="payment-amounts">
+                        <div class="payment-amount-item">
+                            <label for="memberWechatAmount">微信支付</label>
+                            <input type="number" id="memberWechatAmount" placeholder="0.00" min="0" step="0.01">
+                        </div>
+                        <div class="payment-amount-item">
+                            <label for="memberAlipayAmount">支付宝支付</label>
+                            <input type="number" id="memberAlipayAmount" placeholder="0.00" min="0" step="0.01">
+                        </div>
+                        <div class="payment-amount-item">
+                            <label for="memberCashAmount">现金支付</label>
+                            <input type="number" id="memberCashAmount" placeholder="0.00" min="0" step="0.01">
+                        </div>
+                        <div class="payment-amount-item">
+                            <label for="memberBalanceCombinationAmount">使用余额</label>
+                            <input type="number" id="memberBalanceCombinationAmount" placeholder="0.00" min="0" step="0.01">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="closeMemberPaymentModal()">取消</button>
+                <button class="btn btn-primary" onclick="confirmMemberPayment()">确认支付</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 退款方式选择弹窗 -->
+    <div id="refundMethodModal" class="modal">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header">
+                <h3>选择退款方式</h3>
+                <span class="close" onclick="closeRefundMethodModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 10px; color: #666; font-size: 13px;">可选择多种退款方式进行组合退款</p>
+                <div class="payment-methods">
+                    <label class="payment-method-item" id="refundBalanceRow">
+                        <input type="checkbox" name="refundPaymentMethod" value="balance" onchange="onRefundPaymentMethodChange()">
+                        <span class="payment-icon balance"></span>
+                        <span>余额退款</span>
+                    </label>
+                    <label class="payment-method-item">
+                        <input type="checkbox" name="refundPaymentMethod" value="wechat" onchange="onRefundPaymentMethodChange()">
+                        <span class="payment-icon wechat"></span>
+                        <span>微信退款</span>
+                    </label>
+                    <label class="payment-method-item">
+                        <input type="checkbox" name="refundPaymentMethod" value="alipay" onchange="onRefundPaymentMethodChange()">
+                        <span class="payment-icon alipay"></span>
+                        <span>支付宝退款</span>
+                    </label>
+                    <label class="payment-method-item">
+                        <input type="checkbox" name="refundPaymentMethod" value="cash" onchange="onRefundPaymentMethodChange()">
+                        <span class="payment-icon cash"></span>
+                        <span>现金退款</span>
+                    </label>
+                </div>
+                <div id="refundBalanceAmountRow" class="refund-amount-row" style="display: none;">
+                    <label>余额退款金额</label>
+                    <input type="number" id="refundBalanceAmount" placeholder="请输入退款金额" min="0" step="0.01" class="form-input">
+                </div>
+                <div id="refundWechatAmountRow" class="refund-amount-row" style="display: none;">
+                    <label>微信退款金额</label>
+                    <input type="number" id="refundWechatAmount" placeholder="请输入退款金额" min="0" step="0.01" class="form-input">
+                </div>
+                <div id="refundAlipayAmountRow" class="refund-amount-row" style="display: none;">
+                    <label>支付宝退款金额</label>
+                    <input type="number" id="refundAlipayAmount" placeholder="请输入退款金额" min="0" step="0.01" class="form-input">
+                </div>
+                <div id="refundCashAmountRow" class="refund-amount-row" style="display: none;">
+                    <label>现金退款金额</label>
+                    <input type="number" id="refundCashAmount" placeholder="请输入退款金额" min="0" step="0.01" class="form-input">
+                </div>
+                <div id="refundAmountInfo" style="margin-top: 15px; padding: 10px; background: #f5f5f5; border-radius: 5px;">
+                    <span style="color: #888;">最高退款金额：</span>
+                    <span id="refundAmountDisplay" style="font-weight: bold; color: #ff5722;">0 元</span>
+                    <br>
+                    <span style="color: #888;">已选退款金额：</span>
+                    <span id="refundSelectedAmount" style="font-weight: bold; color: #4CAF50;">0 元</span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="closeRefundMethodModal()">取消</button>
+                <button class="btn btn-primary" onclick="confirmRefundMethod()">确认退款</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 会员登记成功弹窗 -->
+    <div id="registerSuccessModal" class="modal">
+        <div class="modal-content success-modal-content">
+            <div class="success-icon">✓</div>
+            <h2>会员登记成功</h2>
+            <div class="success-info">
+                <div class="info-row">
+                    <span class="info-label">会员姓名：</span>
+                    <span class="info-value" id="successName"></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">联系电话：</span>
+                    <span class="info-value" id="successPhone"></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">获得次数：</span>
+                    <span class="info-value highlight" id="successCount"></span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">充值金额：</span>
+                    <span class="info-value" id="successAmount"></span>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="closeRegisterSuccessModal()">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="rechargeModal" class="modal">
+        <div class="modal-content recharge-modal-content">
+            <h2>会员充值</h2>
+            <div class="form-group">
+                <label>充值金额（元）</label>
+                <input type="number" id="rechargeAmount" placeholder="请输入充值金额" min="0" step="0.01">
+            </div>
+            <div class="form-group">
+                <label>充值次数</label>
+                <input type="number" id="rechargeCount" placeholder="请输入充值次数" min="1" step="1">
+            </div>
+            <div class="form-group payment-method-group">
+                <label>支付方式</label>
+                <div class="payment-methods">
+                    <label class="payment-method-item">
+                        <input type="radio" name="rechargePaymentMethod" value="wechat" checked onchange="onRechargePaymentMethodChange()">
+                        <span class="payment-icon wechat"></span>
+                        <span>微信</span>
+                    </label>
+                    <label class="payment-method-item">
+                        <input type="radio" name="rechargePaymentMethod" value="alipay" onchange="onRechargePaymentMethodChange()">
+                        <span class="payment-icon alipay"></span>
+                        <span>支付宝</span>
+                    </label>
+                    <label class="payment-method-item">
+                        <input type="radio" name="rechargePaymentMethod" value="cash" onchange="onRechargePaymentMethodChange()">
+                        <span class="payment-icon cash"></span>
+                        <span>现金</span>
+                    </label>
+                    <label class="payment-method-item">
+                        <input type="radio" name="rechargePaymentMethod" value="combination" onchange="onRechargePaymentMethodChange()">
+                        <span class="payment-icon combination"></span>
+                        <span>组合支付</span>
+                    </label>
+                </div>
+            </div>
+            <div class="form-row" id="rechargeCombinationPaymentRow" style="display: none;">
+                <div class="form-group">
+                    <label>选择组合支付方式</label>
+                    <div class="combination-payment-methods">
+                        <label class="combination-payment-item">
+                            <input type="checkbox" name="rechargeCombinationPayment" value="wechat" onchange="onRechargeCombinationPaymentChange()">
+                            <span class="payment-icon wechat"></span>
+                            <span>微信</span>
+                        </label>
+                        <label class="combination-payment-item">
+                            <input type="checkbox" name="rechargeCombinationPayment" value="alipay" onchange="onRechargeCombinationPaymentChange()">
+                            <span class="payment-icon alipay"></span>
+                            <span>支付宝</span>
+                        </label>
+                        <label class="combination-payment-item">
+                            <input type="checkbox" name="rechargeCombinationPayment" value="cash" onchange="onRechargeCombinationPaymentChange()">
+                            <span class="payment-icon cash"></span>
+                            <span>现金</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="form-row" id="rechargePaymentAmountsRow" style="display: none;">
+                <div class="form-group">
+                    <label>微信金额</label>
+                    <input type="number" id="rechargeWechatAmount" placeholder="0.00" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>支付宝金额</label>
+                    <input type="number" id="rechargeAlipayAmount" placeholder="0.00" min="0" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>现金金额</label>
+                    <input type="number" id="rechargeCashAmount" placeholder="0.00" min="0" step="0.01">
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="confirmRecharge()">确认充值</button>
+                <button class="btn btn-danger" onclick="closeRechargeModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="addProductModal" class="modal">
+        <div class="modal-content">
+            <h2>添加商品</h2>
+            <div class="form-group">
+                <label for="addProductCode">商品编号</label>
+                <input type="text" id="addProductCode" placeholder="请输入商品编号">
+            </div>
+            <div class="form-group">
+                <label for="addProductName">商品名称</label>
+                <input type="text" id="addProductName" placeholder="请输入商品名称">
+            </div>
+            <div class="form-group">
+                <label for="addProductCategory">商品分类</label>
+                <select id="addProductCategory">
+                    <option value="">-- 请选择分类 --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="addProductSize">尺码号</label>
+                <input type="text" id="addProductSize" placeholder="请输入尺码号">
+            </div>
+            <div class="form-group">
+                <label for="addProductPrice">商品价格</label>
+                <input type="number" id="addProductPrice" placeholder="请输入商品价格" min="0" step="0.01">
+            </div>
+            <div class="form-group">
+                <label for="addProductQuantity">添加数量</label>
+                <input type="number" id="addProductQuantity" value="1" min="1" step="1" style="width: 100px;">
+                <span style="margin-left: 10px;">件</span>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="confirmAddProduct()">确认添加</button>
+                <button class="btn btn-danger" onclick="closeAddProductModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="importProductModal" class="modal">
+        <div class="modal-content">
+            <h2>导入商品</h2>
+            <div class="form-group">
+                <input type="file" id="productExcelFile" accept=".xlsx,.xls">
+            </div>
+            <div class="info-text">
+                <strong>Excel格式要求：</strong><br>
+                第一行：商品编号, 商品名称, 商品分类, 尺码号, 商品价格<br>
+                <strong>分类选项：</strong> <span id="importCategoryOptions">男鞋, 女鞋, 运动鞋</span><br>
+                示例：001, 运动鞋A, 运动鞋, 42, 299.99
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="confirmImportProducts()">开始导入</button>
+                <button class="btn btn-danger" onclick="closeImportProductModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="editProductModal" class="modal">
+        <div class="modal-content">
+            <h2>修改商品</h2>
+            <div class="form-group">
+                <label for="editProductCode">商品编号</label>
+                <input type="text" id="editProductCode" placeholder="请输入商品编号">
+            </div>
+            <div class="form-group">
+                <label for="editProductName">商品名称</label>
+                <input type="text" id="editProductName" placeholder="请输入商品名称">
+            </div>
+            <div class="form-group">
+                <label for="editProductCategory">商品分类</label>
+                <select id="editProductCategory">
+                    <option value="">-- 请选择分类 --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="editProductSize">尺码号</label>
+                <input type="text" id="editProductSize" placeholder="请输入尺码号">
+            </div>
+            <div class="form-group">
+                <label for="editProductPrice">商品价格</label>
+                <input type="number" id="editProductPrice" placeholder="请输入商品价格" min="0" step="0.01">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="confirmEditProduct()">确认修改</button>
+                <button class="btn btn-danger" onclick="closeEditProductModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 商品出库弹窗 -->
+    <div id="outboundModal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <h2>商品出库</h2>
+            
+            <!-- 搜索框 -->
+            <div class="form-group" style="margin-bottom: 15px;">
+                <input type="text" id="outboundSearchInput" placeholder="搜索商品编号或名称..." oninput="searchOutboundProducts()">
+            </div>
+            
+            <!-- 商品列表 -->
+            <div id="outboundProductList" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px;">
+            </div>
+            
+            <div class="form-group">
+                <label for="outboundDestination">出库去向</label>
+                <select id="outboundDestination">
+                    <option value="">请选择出库去向</option>
+                    <option value="factory">返回厂家</option>
+                    <option value="exchange">店铺调换</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="outboundRemark">备注</label>
+                <textarea id="outboundRemark" rows="3" placeholder="请输入备注信息（可选）"></textarea>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="confirmOutbound()">确认出库</button>
+                <button class="btn btn-danger" onclick="closeOutboundModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 管理分类弹窗 -->
+    <div id="categoryModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3>商品分类管理</h3>
+                <span class="close" onclick="closeCategoryModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="newCategoryName">新分类名称</label>
+                    <input type="text" id="newCategoryName" placeholder="请输入分类名称">
+                </div>
+                <button class="btn btn-primary" onclick="addCategory()">添加分类</button>
+                
+                <div style="margin-top: 20px;">
+                    <h4>现有分类</h4>
+                    <div id="categoryList" class="category-list">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 出库记录弹窗 -->
+    <div id="outboundRecordsModal" class="modal">
+        <div class="modal-content" style="max-width: 900px;">
+            <div class="modal-header">
+                <h3>出库记录</h3>
+                <span class="close" onclick="closeOutboundRecordsModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="list-header">
+                    <div class="search-box" style="display: flex; gap: 10px; align-items: center;">
+                        <input type="text" id="outboundSearchInput" placeholder="搜索商品编号或名称..."
+                            oninput="searchOutboundRecords()">
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="date" id="startDate" placeholder="开始日期" onchange="searchOutboundRecords()">
+                            <span>至</span>
+                            <input type="date" id="endDate" placeholder="结束日期" onchange="searchOutboundRecords()">
+                            <button class="btn btn-sm" onclick="clearDateRange()">清空</button>
+                        </div>
+                    </div>
+                </div>
+                <table class="member-list">
+                    <thead>
+                        <tr>
+                            <th>出库时间</th>
+                            <th>商品编号</th>
+                            <th>商品名称</th>
+                            <th>商品分类</th>
+                            <th>尺码号</th>
+                            <th>商品价格</th>
+                            <th>出库数量</th>
+                            <th>出库去向</th>
+                            <th>备注</th>
+                        </tr>
+                    </thead>
+                    <tbody id="outboundRecordsTable">
+                    </tbody>
+                </table>
+                <div class="pagination" id="outboundRecordsPagination"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeOutboundRecordsModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>&copy; 2024 邢台蔚络科技有限公司 版权所有 | 保留所有权利</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,169 @@
+<!--
+  版权所有 (c) 2024 邢台蔚络科技有限公司
+  保留所有权利
+  
+  本软件及相关文档文件（以下简称"软件"）的版权归邢台蔚络科技有限公司所有。
+  未经事先书面许可，任何人不得将本软件用于商业用途。
+  
+  本软件按"原样"提供，不提供任何形式的明示或暗示担保。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 计次管理系统</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="login.css">
+</head>
+
+<body class="login-page">
+    <div class="login-container">
+        <div class="login-box">
+            <div class="login-header">
+                <h1>计次管理系统</h1>
+                <p class="subtitle">欢迎回来，请登录您的账户</p>
+            </div>
+            
+            <form class="login-form" onsubmit="return handleLogin(event)">
+                <div class="form-group">
+                    <label for="username">
+                        <span class="icon">👤</span>
+                        用户名
+                    </label>
+                    <input type="text" id="username" name="username" placeholder="请输入用户名" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">
+                        <span class="icon">🔒</span>
+                        密码
+                    </label>
+                    <input type="password" id="password" name="password" placeholder="请输入密码" required>
+                </div>
+                
+                <div class="form-options">
+                    <label class="remember-me">
+                        <input type="checkbox" id="remember" name="remember">
+                        <span>记住我</span>
+                    </label>
+                    <a href="#" class="forgot-password" onclick="showForgotPassword()">忘记密码？</a>
+                </div>
+                
+                <button type="submit" class="btn btn-login">
+                    <span class="btn-text">登 录</span>
+                    <span class="btn-loading" style="display: none;">登录中...</span>
+                </button>
+            </form>
+            
+            <div class="login-footer">
+                <p>&copy; 2024 邢台蔚络科技有限公司 版权所有</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 忘记密码弹窗 -->
+    <div id="forgotPasswordModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>找回密码</h3>
+                <span class="close" onclick="closeForgotPasswordModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <p class="info-text">请联系系统管理员重置密码</p>
+                <div class="form-group">
+                    <label>管理员联系方式</label>
+                    <p class="contact-info">电话：请联系您的店铺管理员</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeForgotPasswordModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 检查是否已登录
+        window.onload = function() {
+            const isLoggedIn = sessionStorage.getItem('isLoggedIn');
+            if (isLoggedIn === 'true') {
+                window.location.href = 'index.html';
+            }
+            
+            // 加载记住的用户名
+            const rememberedUser = localStorage.getItem('rememberedUsername');
+            if (rememberedUser) {
+                document.getElementById('username').value = rememberedUser;
+                document.getElementById('remember').checked = true;
+            }
+        };
+
+        // 处理登录
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const remember = document.getElementById('remember').checked;
+            const btn = document.querySelector('.btn-login');
+            const btnText = btn.querySelector('.btn-text');
+            const btnLoading = btn.querySelector('.btn-loading');
+            
+            // 显示加载状态
+            btn.disabled = true;
+            btnText.style.display = 'none';
+            btnLoading.style.display = 'inline';
+            
+            // 模拟登录验证（实际项目中应该调用后端API）
+            setTimeout(() => {
+                // 默认账号密码：admin / 123456
+                if (username === 'xunjiexiche' && password === '13223263319') {
+                    // 保存登录状态
+                    sessionStorage.setItem('isLoggedIn', 'true');
+                    sessionStorage.setItem('currentUser', username);
+                    
+                    // 记住用户名
+                    if (remember) {
+                        localStorage.setItem('rememberedUsername', username);
+                    } else {
+                        localStorage.removeItem('rememberedUsername');
+                    }
+                    
+                    // 跳转到主页面
+                    window.location.href = 'index.html';
+                } else {
+                    // 恢复按钮状态
+                    btn.disabled = false;
+                    btnText.style.display = 'inline';
+                    btnLoading.style.display = 'none';
+                    
+                    // 显示错误提示
+                    alert('用户名或密码错误!');
+                }
+            }, 500);
+            
+            return false;
+        }
+
+        // 显示忘记密码弹窗
+        function showForgotPassword() {
+            document.getElementById('forgotPasswordModal').style.display = 'flex';
+        }
+
+        // 关闭忘记密码弹窗
+        function closeForgotPasswordModal() {
+            document.getElementById('forgotPasswordModal').style.display = 'none';
+        }
+
+        // 点击弹窗外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('forgotPasswordModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        };
+    </script>
+</body>
+
+</html>
